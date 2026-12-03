@@ -456,3 +456,140 @@ footer {
         justify-content: flex-end;
     }
 }
+
+/* result document: replaces the page when printing as soon as it has been
+   filled (print_doc.js); otherwise the page prints as it is */
+
+#print-doc {
+    display: none;
+}
+
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 15mm;
+
+        @bottom-left {
+            content: "shear-check";
+            font: 8pt Arial, Helvetica, sans-serif;
+            color: #555;
+        }
+
+        @bottom-right {
+            content: counter(page) " / " counter(pages);
+            font: 8pt Arial, Helvetica, sans-serif;
+            color: #555;
+        }
+    }
+
+    /* always light, also when the page is dark */
+    :root:has(#print-doc:not(:empty)) {
+        --bg: #fff;
+        --text: #222;
+        --muted: #555;
+        --error: #b00020;
+        --error-soft: #fdecee;
+        --warn-soft: #fff6d6;
+        --tension-soft: #e8f0fb;
+        --table-head: #e2e2e2;
+        --table-line: #ccc;
+        color-scheme: light;
+    }
+
+    body:has(#print-doc:not(:empty)) > :not(#print-doc) {
+        display: none !important;
+    }
+
+    #print-doc:not(:empty) {
+        display: block;
+        font-size: 9.5pt;
+        line-height: 1.35;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    #print-doc h1 {
+        margin: 0 0 3mm;
+        font-size: 16pt;
+    }
+
+    #print-doc h2 {
+        margin: 5mm 0 1.5mm;
+        font-size: 12pt;
+        break-after: avoid;
+    }
+
+    #print-doc p {
+        margin: 1mm 0;
+    }
+
+    #print-doc ul {
+        margin: 0;
+        padding-left: 5mm;
+    }
+
+    #print-doc sub {
+        font-size: 0.75em;
+        line-height: 0;
+    }
+
+    #print-doc table {
+        font-size: 8.5pt;
+    }
+
+    #print-doc tr,
+    #print-doc li,
+    #print-doc .pd-keep {
+        break-inside: avoid;
+    }
+
+    #print-doc th,
+    #print-doc td {
+        position: static;
+        padding: 0.6mm 1.2mm;
+        white-space: normal;
+    }
+
+    #print-doc .pd-kv th,
+    #print-doc .pd-kv td {
+        text-align: left;
+        vertical-align: top;
+        overflow-wrap: anywhere;
+    }
+
+    #print-doc .pd-kv th {
+        width: 34%;
+        font-weight: normal;
+        color: var(--muted);
+        background: none;
+    }
+
+    #print-doc .pd-points {
+        font-size: 7.5pt;
+    }
+
+    /* the head is repeated on every page */
+    #print-doc thead {
+        display: table-header-group;
+    }
+
+    #print-doc img {
+        display: block;
+        width: 100%;
+    }
+
+    #print-doc .pd-foot {
+        font-size: 8pt;
+        color: var(--muted);
+    }
+
+    #print-doc .pd-ok {
+        font-weight: bold;
+        color: #2e7d32;
+    }
+
+    #print-doc .pd-bad {
+        font-weight: bold;
+        color: var(--error);
+    }
+}

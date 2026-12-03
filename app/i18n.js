@@ -164,6 +164,7 @@ export const TEXTS = {
         'note.unreinforced': 'Keine Längsbewehrung auf der Zugseite – unbewehrter Beton, Nachweis nicht Teil dieser App',
         'note.no_reinforcement': 'keine Bewehrung auf der Zugseite (A_s = 0)',
         'note.flexure': 'Biegewiderstand überschritten',
+        'note.plastic': 'ε_v nach Gl. (41) statt Gl. (38), da m_d > m_Rd oder m_Rd nicht definiert (4.3.3.2.3)',
         'note.flexure_info': 'Hinweis: Biegewiderstand überschritten (m_d > m_Rd oder m_Rd nicht definiert)',
         'note.tension': 'Zug (σ_cp < 0)',
         'note.sigma_limited': 'σ_cp auf 0,2 f_cd begrenzt',
@@ -180,7 +181,7 @@ export const TEXTS = {
         'hint.sia.tau_cd': 'τ_cd = 0,3 · √f_ck / γ_c = 0,3 · √{f_ck} / {gamma_c} = {tau_cd} N/mm² (Gl. 3, ohne η_t).',
         'hint.sia.k_g': 'k_g = 48 / (16 + D_max · min{1; (60/f_ck)²}) ≥ 1,2 mit D_max = {d_max} mm, f_ck = {f_ck}: k_g = {k_g} (Gl. 37).',
         'hint.sia.eps_y': 'f_yd / E_s = {f_yd} / {e_s} = {eps} ‰.',
-        'hint.sia.level.level1': 'ε_v nach Näherungsstufe 1: ε_v = f_yd / E_s (Gl. 38).',
+        'hint.sia.level.level1': 'ε_v nach Näherungsstufe 1: ε_v = f_yd / E_s (Gl. 38), gilt bei elastischer Biegebewehrung (4.3.3.2.2). Bei m_d > m_Rd oder ohne m_Rd: ε_v = 1,5 · f_yd / E_s (Gl. 41, 4.3.3.2.3), Punkt rot.',
         'hint.sia.level.level2': 'ε_v nach Näherungsstufe 2: ε_v = f_yd / E_s · m_d / m_Rd (Gl. 39). Bei m_d > m_Rd oder ohne m_Rd keine Querkraft-Ausnutzung.',
         'hint.sia.level.plastic': 'ε_v = 1,5 · f_yd / E_s (Gl. 41, plastische Verformungen der Biegebewehrung, 4.3.3.2.3).',
         'hint.sia.curtailed': 'Längsbewehrung abgestuft: ε_v um 50 % vergrössert (4.3.3.2.4).',
@@ -200,6 +201,50 @@ export const TEXTS = {
         'hint.sign_positive': 'Vorzeichen: N in der Datei bei Druck positiv, unverändert übernommen.',
         'hint.m_zero': 'Zugseite nach dem Vorzeichen von M; bei M = 0 werden beide Seiten gerechnet, die ungünstigere zählt.',
 
+        // result document
+        'side.named.plus': '{name} (M\u00a0>\u00a00)',
+        'side.named.minus': '{name} (M\u00a0<\u00a00)',
+        'label.side_name': 'Name der Seite (freiwillig)',
+        'placeholder.side_p': 'z. B. innen',
+        'placeholder.side_n': 'z. B. aussen',
+        'doc.button': 'Ergebnisdokument',
+        'doc.legend': 'Ergebnisdokument (freiwillig)',
+        'doc.help': 'Steht im Kopf des Dokuments. Wird nicht gespeichert und nicht gesendet. PDF: im Druckdialog «Als PDF speichern».',
+        'doc.failed': 'Das Ergebnisdokument konnte nicht erstellt werden: {text}',
+        'doc.project': 'Projekt',
+        'doc.part': 'Bauteil',
+        'doc.author': 'Bearbeitung',
+        'doc.remark': 'Bemerkung',
+        'doc.date': 'Datum',
+        'doc.norm': 'Norm',
+        'doc.loads': 'Lastpunkte',
+        'doc.loads_value': '{name} ({count})',
+        'doc.result': 'Ergebnis',
+        'doc.inputs': 'Eingaben',
+        'doc.basis': 'Grundlagen',
+        'doc.diagram': 'Diagramm',
+        'doc.points': 'Nachweis der Lastpunkte',
+        'doc.limits': 'Anwendungsgrenzen und Validierung',
+        'doc.governing': 'Rechengang für die grösste Ausnutzung: Nr. {nr} (Zeile {row})',
+        'doc.eq': 'Gl.',
+        'doc.yes': 'ja',
+        'doc.no': 'nein',
+        'doc.curtailed': 'Längsbewehrung abgestuft (4.3.3.2.4)',
+        'doc.verdict.ok': 'Nachweis erfüllt (Querkraft und Biegung).',
+        'doc.verdict.failed': 'Nachweis nicht erfüllt.',
+        'doc.verdict.shear_ok': 'Querkraftnachweis erfüllt.',
+        'doc.verdict.shear_failed': 'Querkraftnachweis nicht erfüllt.',
+        'doc.verdict.shear': 'Querkraft: η ≤ 1 bei {ok} von {total} Lastpunkten; η > 1: {exceeded}; ohne Querkraftnachweis: {unchecked}.',
+        'doc.verdict.bending': 'Biegung mit Normalkraft (|m_d| ≤ m_Rd bei konstantem n_d): erfüllt bei {ok} von {total} Lastpunkten; überschritten oder m_Rd nicht definiert: {exceeded}; ohne Bewehrung auf der Zugseite: {missing}.',
+        'doc.verdict.bending_none': 'Biegung: in diesem Modus nicht nachgewiesen, separat zu führen.',
+        'doc.verdict.level1': 'Lastpunkte mit m_d > m_Rd oder ohne m_Rd: {count}. η ist dort mit Gl. (41) gerechnet (4.3.3.2.3), da Gl. (38) elastische Biegebewehrung voraussetzt (4.3.3.2.2).',
+        'doc.caption_sia': 'Nummern: Lastpunkte mit η > 1 oder überschrittener Biegung. * m_d > m_Rd.',
+        'doc.caption_en': 'Nummern: Lastpunkte mit η > 1.',
+        'doc.caption_limited': 'Nummeriert sind nur {max} von {total} dieser Punkte.',
+        'doc.table.selected': 'Auswahl: {shown} von {total} Lastpunkten, die {max} grössten Ausnutzungen und alle Punkte mit überschrittener Biegung oder ohne Querkraftnachweis.',
+        'doc.limits_sia': 'Massgebende Schnitte wählt der Benutzer: mindestens d_v/2 vom Auflagerrand oder von der Einleitstelle einer Einzelkraft (4.3.3.2.1).\nNicht berücksichtigt: Näherungsstufe 3 (Gl. 40), Dekompressionsmoment (4.3.3.2.6), Mindestbewehrung.\nNicht berücksichtigt: abweichende Hauptrichtung der Querkraft (4.3.3.2.5), Einzellasten nahe am Auflager (4.3.3.2.8).\nWerte pro Laufmeter, f_ck bis 50 N/mm².',
+        'doc.limits_en': 'Nicht berücksichtigt: auflagernahe Lasten und obere Grenze von V_Ed, 6.2.2 (6) mit Gl. (6.5).\nNicht berücksichtigt: ungerissene Bauteile, 6.2.2 (2) und 6.2.2 (4) / 12.6.3; unbewehrter Beton.\nWerte pro Laufmeter, f_ck bis 50 N/mm².',
+
         // diagram
         'draw.both_sides': 'beide Seiten',
         'draw.curve_sia': 'v_Rd ({sides})',
@@ -208,6 +253,7 @@ export const TEXTS = {
         'draw.points_ok': 'η ≤ 1 ({count})',
         'draw.points_ok_tension': 'η ≤ 1, Zug ({count})',
         'draw.points_exceeded': 'η > 1 ({count})',
+        'draw.points_exceeded_bending_ok': 'η > 1, m_d ≤ m_Rd ({count})',
         'draw.points_exceeded_tension': 'η > 1, Zug ({count})',
         'draw.points_unreinforced': 'unbewehrt, kein Nachweis ({count})',
         'draw.points_flexure': 'Biegewiderstand überschritten ({count})',
@@ -369,6 +415,7 @@ export const TEXTS = {
         'note.unreinforced': 'No longitudinal reinforcement on the tension side – plain concrete, the check is not part of this app',
         'note.no_reinforcement': 'no reinforcement on the tension side (A_s = 0)',
         'note.flexure': 'bending resistance exceeded',
+        'note.plastic': 'ε_v with Eq. (41) instead of Eq. (38), as m_d > m_Rd or m_Rd not defined (4.3.3.2.3)',
         'note.flexure_info': 'note: bending resistance exceeded (m_d > m_Rd or m_Rd not defined)',
         'note.tension': 'tension (σ_cp < 0)',
         'note.sigma_limited': 'σ_cp limited to 0.2 f_cd',
@@ -385,7 +432,7 @@ export const TEXTS = {
         'hint.sia.tau_cd': 'τ_cd = 0.3 · √f_ck / γ_c = 0.3 · √{f_ck} / {gamma_c} = {tau_cd} N/mm² (Eq. 3, without η_t).',
         'hint.sia.k_g': 'k_g = 48 / (16 + D_max · min{1; (60/f_ck)²}) ≥ 1.2 with D_max = {d_max} mm, f_ck = {f_ck}: k_g = {k_g} (Eq. 37).',
         'hint.sia.eps_y': 'f_yd / E_s = {f_yd} / {e_s} = {eps} ‰.',
-        'hint.sia.level.level1': 'ε_v after approximation level 1: ε_v = f_yd / E_s (Eq. 38).',
+        'hint.sia.level.level1': 'ε_v after approximation level 1: ε_v = f_yd / E_s (Eq. 38), valid for elastic flexural reinforcement (4.3.3.2.2). For m_d > m_Rd or without m_Rd: ε_v = 1.5 · f_yd / E_s (Eq. 41, 4.3.3.2.3), point red.',
         'hint.sia.level.level2': 'ε_v after approximation level 2: ε_v = f_yd / E_s · m_d / m_Rd (Eq. 39). For m_d > m_Rd or without m_Rd there is no shear utilization.',
         'hint.sia.level.plastic': 'ε_v = 1.5 · f_yd / E_s (Eq. 41, plastic deformation of the flexural reinforcement, 4.3.3.2.3).',
         'hint.sia.curtailed': 'Longitudinal reinforcement curtailed: ε_v increased by 50 % (4.3.3.2.4).',
@@ -405,6 +452,50 @@ export const TEXTS = {
         'hint.sign_positive': 'Sign: N in the file positive for compression, taken as it is.',
         'hint.m_zero': 'Tension side after the sign of M; for M = 0 both sides are checked, the less favourable one governs.',
 
+        // result document
+        'side.named.plus': '{name} (M\u00a0>\u00a00)',
+        'side.named.minus': '{name} (M\u00a0<\u00a00)',
+        'label.side_name': 'Name of the side (optional)',
+        'placeholder.side_p': 'e.g. inside',
+        'placeholder.side_n': 'e.g. outside',
+        'doc.button': 'Result document',
+        'doc.legend': 'Result document (optional)',
+        'doc.help': 'Shown in the head of the document. Not stored and not sent. PDF: choose «Save as PDF» in the print dialog.',
+        'doc.failed': 'The result document could not be created: {text}',
+        'doc.project': 'Project',
+        'doc.part': 'Member',
+        'doc.author': 'Prepared by',
+        'doc.remark': 'Remark',
+        'doc.date': 'Date',
+        'doc.norm': 'Code',
+        'doc.loads': 'Load points',
+        'doc.loads_value': '{name} ({count})',
+        'doc.result': 'Result',
+        'doc.inputs': 'Input',
+        'doc.basis': 'Basis',
+        'doc.diagram': 'Diagram',
+        'doc.points': 'Check of the load points',
+        'doc.limits': 'Limits of application and validation',
+        'doc.governing': 'Calculation for the largest utilization: no. {nr} (row {row})',
+        'doc.eq': 'Eq.',
+        'doc.yes': 'yes',
+        'doc.no': 'no',
+        'doc.curtailed': 'Longitudinal reinforcement curtailed (4.3.3.2.4)',
+        'doc.verdict.ok': 'Check fulfilled (shear and bending).',
+        'doc.verdict.failed': 'Check not fulfilled.',
+        'doc.verdict.shear_ok': 'Shear check fulfilled.',
+        'doc.verdict.shear_failed': 'Shear check not fulfilled.',
+        'doc.verdict.shear': 'Shear: η ≤ 1 for {ok} of {total} load points; η > 1: {exceeded}; without a shear check: {unchecked}.',
+        'doc.verdict.bending': 'Bending with normal force (|m_d| ≤ m_Rd at constant n_d): fulfilled for {ok} of {total} load points; exceeded or m_Rd not defined: {exceeded}; without reinforcement on the tension side: {missing}.',
+        'doc.verdict.bending_none': 'Bending: not checked in this mode, to be checked separately.',
+        'doc.verdict.level1': 'Load points with m_d > m_Rd or without m_Rd: {count}. There η is calculated with Eq. (41) (4.3.3.2.3), as Eq. (38) requires elastic flexural reinforcement (4.3.3.2.2).',
+        'doc.caption_sia': 'Numbers: load points with η > 1 or exceeded bending. * m_d > m_Rd.',
+        'doc.caption_en': 'Numbers: load points with η > 1.',
+        'doc.caption_limited': 'Only {max} of {total} of these points have a number.',
+        'doc.table.selected': 'Selection: {shown} of {total} load points, the {max} largest utilizations and all points with exceeded bending or without a shear check.',
+        'doc.limits_sia': 'The user chooses the governing sections: at least d_v/2 from the edge of the support or from a concentrated load (4.3.3.2.1).\nNot taken into account: approximation level 3 (Eq. 40), decompression moment (4.3.3.2.6), minimum reinforcement.\nNot taken into account: deviating principal shear direction (4.3.3.2.5), concentrated loads near supports (4.3.3.2.8).\nValues per metre, f_ck up to 50 N/mm².',
+        'doc.limits_en': 'Not taken into account: loads near supports and the upper limit of V_Ed, 6.2.2 (6) with Eq. (6.5).\nNot taken into account: uncracked members, 6.2.2 (2) and 6.2.2 (4) / 12.6.3; plain concrete.\nValues per metre, f_ck up to 50 N/mm².',
+
         // diagram
         'draw.both_sides': 'both sides',
         'draw.curve_sia': 'v_Rd ({sides})',
@@ -413,6 +504,7 @@ export const TEXTS = {
         'draw.points_ok': 'η ≤ 1 ({count})',
         'draw.points_ok_tension': 'η ≤ 1, tension ({count})',
         'draw.points_exceeded': 'η > 1 ({count})',
+        'draw.points_exceeded_bending_ok': 'η > 1, m_d ≤ m_Rd ({count})',
         'draw.points_exceeded_tension': 'η > 1, tension ({count})',
         'draw.points_unreinforced': 'plain, not checked ({count})',
         'draw.points_flexure': 'bending resistance exceeded ({count})',
@@ -496,4 +588,22 @@ export function translator(lang) {
         });
     };
     return Object.assign(text, { lang: lang, decimal: decimal, num: num, fmt: fmt });
+}
+
+/**
+ * Names of the two sides as typed by the user; empty: no name.
+ * @typedef {{'+': string, '-': string}} SideNames
+ */
+
+/**
+ * Text of a side: «Zug bei M < 0», with a name «aussen (M < 0)».
+ * @param {'+' | '-'} side
+ * @param {Translator} t
+ * @param {SideNames} [names]
+ * @returns {string}
+ */
+export function side_text(side, t, names) {
+    const sign = (side === '+') ? 'plus' : 'minus';
+    const name = (names === undefined) ? '' : names[side].trim();
+    return (name === '') ? t('side.short.' + sign) : t('side.named.' + sign, { name: name });
 }

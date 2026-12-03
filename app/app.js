@@ -11,7 +11,7 @@ functions get a translator t, messages are keys with parameters.
 */
 import { int_diagram } from './core.js';
 import { check_en1992, check_sia262, en_curves, sia_curves, max_utilization,
-         depth } from './check.js';
+         is_exceeded, depth } from './check.js';
 import { tau_cd, k_g, EPS_V_LEVELS } from './shear/sia262.js';
 import { B_W, EN_SHEAR_DEFAULTS } from './shear/en1992.js';
 import { read_text, open_workbook, read_sheet } from './load_read.js';
@@ -20,7 +20,9 @@ import { to_csv } from './export.js';
 import { en1992 } from './norms/en1992.js';
 import { sia262, eta_fc, ETA_T_CHOICE } from './norms/sia262.js';
 import { TextError } from './errors.js';
-import { translator, default_language, LANGUAGES } from './i18n.js';
+import { translator, default_language, side_text, LANGUAGES } from './i18n.js';
+import { build_document } from './result_document.js';
+import { fill_print_document } from './print_doc.js';
 import { THEME_STORAGE_KEY, parse_choice, resolve_theme, plot_colors } from './theme.js';
 
 /** @typedef {import('./check.js').Side} Side */
@@ -36,6 +38,7 @@ import { THEME_STORAGE_KEY, parse_choice, resolve_theme, plot_colors } from './t
 /** @typedef {import('./norms/en1992.js').Norm} Norm */
 /** @typedef {import('./draw.js').PlotlyLibrary} PlotlyLibrary */
 /** @typedef {import('./i18n.js').Translator} Translator */
+/** @typedef {import('./i18n.js').SideNames} SideNames */
 /** @typedef {import('./errors.js').TextMessage} TextMessage */
 /** @typedef {import('./theme.js').ThemeChoice} ThemeChoice */
 
@@ -518,16 +521,6 @@ export function calculate(params, norm, loads) {
 }
 
 /**
- * Text of a side.
- * @param {SideKey} side
- * @param {Translator} t
- * @returns {string}
- */
-export function side_text(side, t) {
-    return t((side === '+') ? 'side.short.plus' : 'side.short.minus');
-}
-
-/**
  * Utilization as text: ∞ for a resistance of 0, empty if not defined.
  * @param {number | null} u
  * @param {Translator} t
@@ -549,7 +542,7 @@ export function utilization_text(u, t) {
 export function point_notes(p, level) {
     /** @type {string[]} */
     const notes = [];
-    if (p.state === 'exceeded') {
+    if (is_exceeded(p)) {
         notes.push('note.exceeded');
     }
     if (p.state === 'no_reinforcement') {
@@ -558,9 +551,13 @@ export function point_notes(p, level) {
     }
     if (p.state === 'flexure') {
         notes.push('note.flexure');
+        if (p.utilization !== null) {
+            // level 1 (O5)
+            notes.push('note.plastic');
+        }
     } else if (level !== null && p.sia !== null && p.sia.flexure &&
                p.state !== 'no_reinforcement') {
-        // level 1 / plastic: only a hint (decision F6)
+        // plastic: only a hint (decision F6)
         notes.push('note.flexure_info');
     }
     if (p.en !== null) {
@@ -607,10 +604,11 @@ export function point_mark(p) {
  * @param {Norm} norm
  * @param {Translator} t
  * @param {EpsVLevel | null} level  SIA level, null for EN
+ * @param {SideNames} [names]
  * @returns {{head: string[], head_keys: string[], rows: string[][],
  *            marks: string[], keys: SortKey[][]}}
  */
-export function table(points, norm, t, level) {
+export function table(points, norm, t, level, names) {
     const is_sia = norm === sia262;
     const head_keys = is_sia ?
         ['table.nr', 'table.row', 'table.n_sia', 'table.m_sia', 'table.v_sia',
@@ -633,7 +631,7 @@ export function table(points, norm, t, level) {
     const cell = (x, digits) => (x === null) ? '' : t.fmt(x, digits);
     for (const p of points) {
         const row = [String(p.nr), String(p.row), t.fmt(p.n, 1), t.fmt(p.m, 2),
-                     t.fmt(p.v, 1), side_text(p.side, t), t.fmt(p.d, 3)];
+                     t.fmt(p.v, 1), side_text(p.side, t, names), t.fmt(p.d, 3)];
         /** @type {SortKey[]} */
         const key = [p.nr, p.row, p.n, p.m, p.v, p.side, p.d];
         if (p.sia !== null) {
@@ -715,7 +713,7 @@ export function summary_text(points, t) {
         parts.push(t('summary.max', { value: utilization_text(largest, t),
                                       nr: p ? p.nr : '' }));
     }
-    const exceeded = points.filter(p => p.state === 'exceeded').length;
+    const exceeded = points.filter(is_exceeded).length;
     parts.push(t('summary.exceeded', { count: exceeded }));
     const flexure = points.filter(p => p.state === 'flexure').length;
     if (flexure > 0) {
@@ -746,14 +744,15 @@ export function summary_text(points, t) {
  * @param {Result} result
  * @param {LoadsInfo | null} info
  * @param {Translator} t
+ * @param {SideNames} [names]
  * @returns {string[]}
  */
-export function hints(norm, result, info, t) {
+export function hints(norm, result, info, t, names) {
     /** @type {string[]} */
     const list = [];
     /** @type {{key: SideKey, text: string}[]} */
-    const side_list = [{ key: '+', text: t('side.short.plus') },
-                       { key: '-', text: t('side.short.minus') }];
+    const side_list = [{ key: '+', text: side_text('+', t, names) },
+                       { key: '-', text: side_text('-', t, names) }];
     if (result.sia !== null) {
         const s = result.sia.section;
         list.push(t('hint.sia.tau_cd', { f_ck: s.f_ck, gamma_c: s.gamma_c,
@@ -780,7 +779,7 @@ export function hints(norm, result, info, t) {
         if (not_drawn > 0) {
             list.push(t('hint.sia.not_drawn', { count: not_drawn }));
         }
-        if (s.level !== 'level2' &&
+        if (s.level === 'plastic' &&
             result.points.some(p => p.sia !== null && p.sia.flexure &&
                                     p.state !== 'no_reinforcement')) {
             list.push(t('hint.sia.flexure_info'));
@@ -851,6 +850,8 @@ export function start({ XLSX, Plotly }) {
     const table_box = element('table');
     const summary = element('summary');
     const export_button = /** @type {HTMLButtonElement} */ (element('export'));
+    const document_button = /** @type {HTMLButtonElement} */ (element('document'));
+    const print_area = element('print-doc');
     const example_undo = element('example-undo');
     const example_note = element('example-note');
 
@@ -906,6 +907,15 @@ export function start({ XLSX, Plotly }) {
     // what the table shows now, for the export
     /** @type {{head: string[], rows: string[][]} | null} */
     let shown_table = null;
+    // what is shown now, for the result document
+    /** @type {{norm: Norm, params: Params, result: Result, info: LoadsInfo} | null} */
+    let shown_result = null;
+
+    /**
+     * Names of the sides, optional.
+     * @returns {SideNames}
+     */
+    const side_names = () => ({ '+': input('side_p').value, '-': input('side_n').value });
 
     /**
      * @returns {RawInputs}
@@ -972,7 +982,8 @@ export function start({ XLSX, Plotly }) {
             export_button.hidden = true;
             return;
         }
-        const { head, head_keys, rows, marks, keys } = table(points, norm, t, level);
+        const { head, head_keys, rows, marks, keys } =
+            table(points, norm, t, level, side_names());
         shown_table = { head: head, rows: rows };
         export_button.hidden = false;
         let column = head_keys.indexOf(sort.head_key);
@@ -1020,6 +1031,8 @@ export function start({ XLSX, Plotly }) {
 
     /** Check the input, calculate and show everything. */
     function update() {
+        shown_result = null;
+        document_button.hidden = true;
         if (norm === null) {
             return;
         }
@@ -1081,12 +1094,17 @@ export function start({ XLSX, Plotly }) {
         example_note.hidden = !example;
         const level = (result.sia === null) ? null : result.sia.section.level;
         const theme = resolve_theme(theme_choice, system_dark.matches);
-        const fig = figure(result, norm, t, plot_colors(theme), { example: example });
+        const fig = figure(result, norm, t, plot_colors(theme),
+                           { example: example, names: side_names() });
         draw(Plotly, diagram, fig);
         const info = (source === null) ? null :
             { name: source.name, count: source.table.n.length, plaxis: raw.plaxis };
-        fill(hints_list, hints(norm, result, info, t), 'li');
+        fill(hints_list, hints(norm, result, info, t, side_names()), 'li');
         show_table(result.points, level);
+        if (info !== null && result.points.length > 0) {
+            shown_result = { norm: norm, params: params, result: result, info: info };
+            document_button.hidden = false;
+        }
     }
 
     /**
@@ -1186,6 +1204,9 @@ export function start({ XLSX, Plotly }) {
         for (const id of ['d_vp', 'd_vn']) {
             // empty d_v means d (decision F7)
             input(id).placeholder = t('placeholder.d_v');
+        }
+        for (const id of ['side_p', 'side_n']) {
+            input(id).placeholder = t('placeholder.' + id);
         }
         for (const node of document.querySelectorAll('[data-number]')) {
             node.textContent = rewrite_number(
@@ -1290,7 +1311,8 @@ export function start({ XLSX, Plotly }) {
         }
         // from now on an empty field is an error
         touched.add((target.type === 'radio') ? target.name : target.id);
-        if (target.type === 'text') {
+        // numbers only: the texts of the result document stay as typed
+        if (TEXT_FIELDS.includes(target.id)) {
             target.value = rewrite_number(target.value, t.decimal);
         }
         update();
@@ -1400,6 +1422,46 @@ export function start({ XLSX, Plotly }) {
         link.click();
         URL.revokeObjectURL(link.href);
     });
+
+    // Result document: fill the print area, then open the print dialog.
+    // The page itself does not change; the area is emptied after printing.
+    document_button.addEventListener('click', async () => {
+        if (shown_result === null) {
+            return;
+        }
+        const { norm: used_norm, params, result, info } = shown_result;
+        const names = side_names();
+        const example = example_state.marked;
+        const key = window.location.hash.replace('#', '');
+        document_button.disabled = true;
+        try {
+            const doc = build_document({
+                norm: used_norm, params: params, result: result, info: info, t: t,
+                names: names, example: example,
+                fields: { project: input('doc_project').value,
+                          part: input('doc_part').value,
+                          author: input('doc_author').value,
+                          remark: input('doc_remark').value },
+                date: new Date().toLocaleDateString(t.lang === 'de' ? 'de-CH' : 'en-GB'),
+                validation: VALIDATION_KEYS[key] ?? 'validation.note',
+            });
+            // always light, also when the page is dark
+            const fig = figure(result, used_norm, t, plot_colors('light'),
+                               { example: example, names: names, labels: doc.labels });
+            const image = await Plotly.toImage(fig, { format: 'svg', width: 760,
+                                                      height: 440 });
+            await fill_print_document(print_area, doc, image, t);
+            window.print();
+        } catch (error) {
+            print_area.replaceChildren();
+            fill(messages_box, [t('doc.failed', { text: error_text(error, t) })], 'p');
+            messages_box.className = 'error';
+            messages_box.hidden = false;
+        } finally {
+            document_button.disabled = false;
+        }
+    });
+    window.addEventListener('afterprint', () => print_area.replaceChildren());
 
     window.addEventListener('hashchange', route);
     route();

@@ -62,6 +62,13 @@ the app), Eq. (39) and the building blocks Eq. (35), (36) are compared:
 3. Load the file (.xlsx, .xls, .csv) or paste the values.
 4. Diagram, table with the utilization of every point, largest
    utilization, CSV export.
+5. «Ergebnisdokument» / «Result document» next to the CSV export opens the
+   print dialog of the browser («Save as PDF»): inputs, basis, diagram,
+   table, the calculation of the point with the largest utilization, limits
+   of application. Shear and bending are stated separately; «fulfilled»
+   needs both (EN: bending is not checked). With more than 50 load points
+   the table is a selection and says so. Optional texts (project, member,
+   names of the sides such as «inside») are neither stored nor sent.
 
 ### File
 
@@ -89,6 +96,8 @@ the app), Eq. (39) and the building blocks Eq. (35), (36) are compared:
   tension are marked.
 - SIA level 2: for m_d > m_Rd, or without m_Rd at this normal force,
   there is no shear utilization («bending resistance exceeded»).
+- SIA level 1: for m_d > m_Rd, or without m_Rd, ε_v is taken after Eq. (41)
+  (4.3.3.2.3) instead of Eq. (38), and the point is marked red.
 - Without longitudinal reinforcement on the tension side (A_s = 0) the
   section is plain concrete: no check, the point is marked red (all
   codes). c > 0 is always required; the table shows the d that was used.

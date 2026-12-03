@@ -140,12 +140,34 @@ test('SIA level 2: m_d > m_Rd gives no shear utilization (F6)', () => {
     assert.ok(p.sia !== null && p.sia.m_ratio !== null && p.sia.m_ratio > 1);
 });
 
-test('SIA level 1: m_d > m_Rd is a note only (F6)', () => {
+test('SIA level 1: m_d > m_Rd uses Gl. (41) and the point is red (O5)', () => {
     const s = sia_section('level1');
+    // m_d > m_Rd with small and large v_d, m_Rd not defined, m_d < m_Rd
+    const [p, q, r, ok] = check_sia262(s, values_of(s), loads(
+        [[0, 1000, 20], [0, 1000, 900], [-5000, 10, 20], [0, 10, 20]]));
+    const plastic = sia_resistance(sia_section('plastic'), '+', null);
+    for (const point of [p, q, r]) {
+        assert.equal(point.state, 'flexure');
+        assert.ok(point.sia !== null && point.sia.flexure);
+        assert.equal(point.sia.level, 'plastic');
+        assert.equal(point.v_rd, plastic.v_rd);
+        assert.equal(point.utilization, Math.abs(point.v) / plastic.v_rd);
+    }
+    assert.equal(ok.state, 'ok');
+    assert.ok(ok.sia !== null && ok.sia.eps_v !== null);
+    assert.equal(ok.sia.level, 'level1');
+    assert.ok(Math.abs(ok.sia.eps_v - s.f_yd / s.e_s) < 1e-15);
+    // 4.3.3.2.4 also applies to Gl. (41)
+    const curtailed = { ...s, curtailed: true };
+    const [c] = check_sia262(curtailed, values_of(s), loads([[0, 1000, 20]]));
+    assert.ok(Math.abs(Number(c.sia?.eps_v) - 2.25 * s.f_yd / s.e_s) < 1e-15);
+});
+
+test('SIA plastic: m_d > m_Rd stays a note only (F6)', () => {
+    const s = sia_section('plastic');
     const [p] = check_sia262(s, values_of(s), loads([[0, 1000, 20]]));
-    assert.ok(p.state === 'ok' || p.state === 'exceeded');
+    assert.equal(p.state, 'ok');
     assert.ok(p.sia !== null && p.sia.flexure);
-    assert.equal(p.v_rd, sia_resistance(s, '+', null).v_rd);
 });
 
 test('SIA level 2: v_Rd uses m_d / m_Rd of the point', () => {
@@ -155,14 +177,19 @@ test('SIA level 2: v_Rd uses m_d / m_Rd of the point', () => {
     assert.equal(p.v_rd, sia_resistance(s, '+', p.sia.m_ratio).v_rd);
 });
 
-test('SIA curves: level 2 from 0 to 1, level 1 a horizontal line', () => {
+test('SIA curves: level 2 from 0 to 1, level 1 with a step at m_d = m_Rd', () => {
     const level2 = sia_curves(sia_section('level2'), 1.2);
     assert.equal(level2.length, 1);
     assert.equal(level2[0].x[0], 0);
     assert.equal(level2[0].x[level2[0].x.length - 1], 1);
     const level1 = sia_curves(sia_section('level1'), 1.2);
-    assert.deepEqual(level1[0].x, [0, 1.2]);
+    assert.deepEqual(level1[0].x, [0, 1, 1, 1.2]);
+    const plastic = sia_curves(sia_section('plastic'), 1.2);
+    assert.deepEqual(plastic[0].x, [0, 1.2]);
     assert.equal(level1[0].y[0], level1[0].y[1]);
+    assert.equal(level1[0].y[2], level1[0].y[3]);
+    assert.equal(level1[0].y[2], plastic[0].y[0]);
+    assert.ok(level1[0].y[1] > level1[0].y[2]);
     const different = sia_section('level2');
     different.sides['-'] = { ...different.sides['-'], d_v: 0.2 };
     assert.equal(sia_curves(different, 1).length, 2);

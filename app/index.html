@@ -131,6 +131,8 @@
                     <input type="text" inputmode="decimal" id="h_" value="" data-example="0.30"></label>
 
                 <h3 data-i18n="side.plus">Zugseite bei M &gt; 0</h3>
+                <label><span data-i18n="label.side_name">Name der Seite (freiwillig)</span>
+                    <input type="text" id="side_p" value="" maxlength="200"></label>
                 <label><span data-i18n="label.a_sp">Bewehrung A_s [cm²/m]</span>
                     <input type="text" inputmode="decimal" id="a_sp" value="" data-example="5.65"></label>
                 <label><span data-i18n="label.c_p">Achsabstand c [m]</span>
@@ -139,6 +141,8 @@
                     <input type="text" inputmode="decimal" id="d_vp" value=""></label>
 
                 <h3 data-i18n="side.minus">Zugseite bei M &lt; 0</h3>
+                <label><span data-i18n="label.side_name">Name der Seite (freiwillig)</span>
+                    <input type="text" id="side_n" value="" maxlength="200"></label>
                 <label><span data-i18n="label.a_sn">Bewehrung A_s [cm²/m]</span>
                     <input type="text" inputmode="decimal" id="a_sn" value="" data-example="5.65"></label>
                 <label><span data-i18n="label.c_n">Achsabstand c [m]</span>
@@ -221,6 +225,19 @@
                     <span data-i18n="label.plaxis">Druck negativ (Plaxis)</span></label>
                 <p class="small" data-i18n="loads.help"></p>
             </fieldset>
+
+            <fieldset>
+                <legend data-i18n="doc.legend">Ergebnisdokument (freiwillig)</legend>
+                <label><span data-i18n="doc.project">Projekt</span>
+                    <input type="text" id="doc_project" value="" maxlength="200"></label>
+                <label><span data-i18n="doc.part">Bauteil</span>
+                    <input type="text" id="doc_part" value="" maxlength="200"></label>
+                <label><span data-i18n="doc.author">Bearbeitung</span>
+                    <input type="text" id="doc_author" value="" maxlength="200"></label>
+                <label><span data-i18n="doc.remark">Bemerkung</span>
+                    <input type="text" id="doc_remark" value="" maxlength="200"></label>
+                <p class="small" data-i18n="doc.help"></p>
+            </fieldset>
         </form>
 
         <section id="output">
@@ -237,7 +254,9 @@
     <section>
         <p id="summary"></p>
         <p><button type="button" id="export" data-i18n="export.csv" hidden>CSV
-            exportieren</button></p>
+            exportieren</button>
+            <button type="button" id="document" data-i18n="doc.button"
+                    hidden>Ergebnisdokument</button></p>
         <div id="table"></div>
     </section>
 
@@ -248,6 +267,9 @@
            data-i18n="footer.source">Quellcode</a>
     </footer>
 </main>
+
+<!-- result document, filled by print_doc.js, visible only when printing -->
+<div id="print-doc"></div>
 
 <!-- libraries, stored locally (no CDN) -->
 <script src="vendor/plotly-basic-4.1.2.min.js"></script>

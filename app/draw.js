@@ -12,12 +12,14 @@ table of the chosen language (i18n.js).
 */
 
 import { sia262 } from './norms/sia262.js';
+import { side_text } from './i18n.js';
 
 /** @typedef {import('./app.js').Result} Result */
 /** @typedef {import('./check.js').PointResult} PointResult */
 /** @typedef {import('./check.js').SideKey} SideKey */
 /** @typedef {import('./norms/en1992.js').Norm} Norm */
 /** @typedef {import('./i18n.js').Translator} Translator */
+/** @typedef {import('./i18n.js').SideNames} SideNames */
 /** @typedef {import('./theme.js').PlotColors} PlotColors */
 
 /**
@@ -28,6 +30,7 @@ import { sia262 } from './norms/sia262.js';
  * @property {(element: HTMLElement, data: Object[], layout: Object,
  *     config?: Object) => Promise<any>} react
  * @property {(element: HTMLElement) => void} purge
+ * @property {(figure: Object, options: Object) => Promise<string>} toImage
  */
 
 /**
@@ -40,13 +43,14 @@ import { sia262 } from './norms/sia262.js';
  * Name of the curve of one or both sides.
  * @param {SideKey[]} sides
  * @param {Translator} t
+ * @param {SideNames} [names]
  * @returns {string}
  */
-function sides_name(sides, t) {
+function sides_name(sides, t, names) {
     if (sides.length === 2) {
         return t('draw.both_sides');
     }
-    return t((sides[0] === '+') ? 'side.short.plus' : 'side.short.minus');
+    return side_text(sides[0], t, names);
 }
 
 /**
@@ -54,12 +58,13 @@ function sides_name(sides, t) {
  * @param {PointResult} p
  * @param {boolean} is_sia
  * @param {Translator} t
+ * @param {SideNames} [names]
  * @returns {string}
  */
-function hover_point(p, is_sia, t) {
+function hover_point(p, is_sia, t, names) {
     const u = (p.utilization === null) ? '–' :
         (p.utilization === Infinity) ? '∞' : t.fmt(p.utilization, 3);
-    const side = t((p.side === '+') ? 'side.short.plus' : 'side.short.minus');
+    const side = side_text(p.side, t, names);
     const lines = [t('draw.hover.nr', { nr: p.nr, row: p.row })];
     if (is_sia) {
         lines.push(`n_d = ${t.fmt(p.n, 1)} kN/m`, `m_d = ${t.fmt(p.m, 2)} kNm/m`,
@@ -86,10 +91,12 @@ function hover_point(p, is_sia, t) {
  * @param {Norm} norm
  * @param {Translator} t
  * @param {PlotColors} colors
- * @param {{example?: boolean}} [options]
+ * @param {{example?: boolean, names?: SideNames,
+ *     labels?: {nr: number, text: string}[]}} [options]
+ *     labels: points with a text beside them (result document)
  * @returns {Figure}
  */
-export function figure(result, norm, t, colors, { example = false } = {}) {
+export function figure(result, norm, t, colors, { example = false, names, labels } = {}) {
     const is_sia = norm === sia262;
     /** @type {Object[]} */
     const data = [];
@@ -100,7 +107,7 @@ export function figure(result, norm, t, colors, { example = false } = {}) {
             type: 'scatter', mode: 'lines',
             x: curve.x, y: curve.y,
             name: t(is_sia ? 'draw.curve_sia' : 'draw.curve_en',
-                    { sides: sides_name(curve.sides, t) }),
+                    { sides: sides_name(curve.sides, t, names) }),
             line: { color: curve_colors[i % 2], width: 3,
                     dash: (i === 0) ? 'solid' : 'dash' },
             hovertemplate: is_sia ?
@@ -132,7 +139,7 @@ export function figure(result, norm, t, colors, { example = false } = {}) {
             x: points.map(x_of), y: points.map(p => Math.abs(p.v)),
             name: t(name_key, { count: points.length }),
             marker: marker,
-            text: points.map(p => hover_point(p, is_sia, t)),
+            text: points.map(p => hover_point(p, is_sia, t, names)),
             hovertemplate: '%{text}<extra></extra>',
         });
     };
@@ -140,7 +147,11 @@ export function figure(result, norm, t, colors, { example = false } = {}) {
     if (is_sia) {
         group('draw.points_ok', p => p.state === 'ok',
               { color: colors.ok, size: size, symbol: 'circle' });
-        group('draw.points_exceeded', p => p.state === 'exceeded',
+        // points with exceeded bending are a group of their own, also if
+        // eta > 1, so the name says which points are meant
+        group(result.points.some(p => p.state === 'flexure') ?
+                  'draw.points_exceeded_bending_ok' : 'draw.points_exceeded',
+              p => p.state === 'exceeded',
               { color: colors.exceeded, size: size, symbol: 'circle' });
         group('draw.points_flexure', p => p.state === 'flexure',
               { color: colors.exceeded, size: size + 2, symbol: 'x' });
@@ -201,6 +212,17 @@ export function figure(result, norm, t, colors, { example = false } = {}) {
     if (example) {
         // example values are named in the legend
         /** @type {any} */ (layout.legend).title = { text: t('example.note') };
+    }
+    if (labels !== undefined) {
+        // the image is lower than the diagram of the page: legend further down
+        /** @type {any} */ (layout).legend.y = -0.22;
+        /** @type {any} */ (layout).annotations = labels.map(label => {
+            const p = /** @type {PointResult} */ (
+                result.points.find(q => q.nr === label.nr));
+            return { x: x_of(p), y: Math.abs(p.v), text: label.text, showarrow: false,
+                     xanchor: 'left', yanchor: 'bottom', xshift: 3, yshift: 1,
+                     font: { size: 11 } };
+        });
     }
     return { data: data, layout: layout };
 }

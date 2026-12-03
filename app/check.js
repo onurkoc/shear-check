@@ -79,6 +79,8 @@ import { m_rd } from './moment_capacity.js';
  * @property {number | null} m_rd  [kNm/m], null: not defined
  * @property {number | null} m_ratio  |m_d| / m_Rd, null: not defined
  * @property {boolean} flexure  m_d / m_Rd > 1 or m_Rd not defined
+ * @property {EpsVLevel} level  used for eps_v: 'plastic' instead of 'level1'
+ *     if the bending resistance is exceeded (O5)
  * @property {number | null} eps_v
  * @property {number | null} k_d
  * @property {number} d_v  [m]
@@ -87,8 +89,9 @@ import { m_rd } from './moment_capacity.js';
 /**
  * State of a point.
  * ok / exceeded: utilization <= 1 / > 1.
- * flexure: SIA level 2, bending resistance exceeded or not defined, no
- *     shear utilization (decision F6).
+ * flexure: SIA, bending resistance exceeded or not defined. Level 2: no
+ *     shear utilization (decision F6); level 1: utilization with Gl. (41),
+ *     <= 1 or > 1 (O5).
  * no_reinforcement: no reinforcement on the tension side, not checked
  *     (SIA: F9; EN: plain concrete, A2).
  * @typedef {'ok' | 'exceeded' | 'flexure' | 'no_reinforcement'} PointState
@@ -233,7 +236,17 @@ export function check_en1992(s, loads) {
 }
 
 /**
- * SIA 262: v_Rd of one side for a given m_d / m_Rd.
+ * Does the shear resistance not reach |v_d|? Also for points that are
+ * marked because of bending.
+ * @param {PointResult} p
+ * @returns {boolean}
+ */
+export function is_exceeded(p) {
+    return p.utilization !== null && p.utilization > 1;
+}
+
+/**
+ * SIA 262: v_Rd of one side for a given m_d / m_Rd, with the level of s.
  * @param {SiaSection} s
  * @param {SideKey} key
  * @param {number | null} m_ratio  only used for level 2
@@ -268,7 +281,7 @@ export function check_sia262(s, values, loads) {
                 tension: n < 0, v_rd: null, utilization: null,
                 state: 'no_reinforcement', en: null,
                 sia: { m_rd: null, m_ratio: null, flexure: false,
-                       eps_v: null, k_d: null, d_v: side.d_v },
+                       level: s.level, eps_v: null, k_d: null, d_v: side.d_v },
             };
             const sia = /** @type {SiaDetails} */ (p.sia);
             if (side.a_s <= 0) {
@@ -285,12 +298,18 @@ export function check_sia262(s, values, loads) {
                 p.state = 'flexure';
                 return p;
             }
-            const r = sia_resistance(s, key, sia.m_ratio);
+            // Gl. (38) holds only if the flexural reinforcement stays elastic
+            // (4.3.3.2.2); otherwise Gl. (41), 4.3.3.2.3 (O5)
+            const yields = s.level === 'level1' && sia.flexure;
+            if (yields) {
+                sia.level = 'plastic';
+            }
+            const r = sia_resistance({ ...s, level: sia.level }, key, sia.m_ratio);
             sia.eps_v = r.eps_v;
             sia.k_d = r.k_d;
             p.v_rd = r.v_rd;
             p.utilization = utilization(v, r.v_rd);
-            p.state = (p.utilization > 1) ? 'exceeded' : 'ok';
+            p.state = yields ? 'flexure' : (is_exceeded(p) ? 'exceeded' : 'ok');
             return p;
         });
         return governing(results);
@@ -371,7 +390,8 @@ export function en_curves(s, n_low, n_high) {
 
 /**
  * SIA 262: v_Rd over |m_d| / m_Rd. Level 2: a curve from 0 to 1;
- * level 1 and plastic: a horizontal line from 0 to x_max.
+ * plastic: a horizontal line from 0 to x_max; level 1: the same with a step
+ * at m_d = m_Rd, from Gl. (38) to Gl. (41) (O5).
  * @param {SiaSection} s
  * @param {number} x_max
  * @returns {Curve[]}
@@ -382,6 +402,12 @@ export function sia_curves(s, x_max) {
         [/** @type {SideKey[]} */ (['+']), /** @type {SideKey[]} */ (['-'])];
     return keys.map(sides => {
         const key = sides[0];
+        if (s.level === 'level1') {
+            const elastic = sia_resistance(s, key, null).v_rd;
+            const plastic = sia_resistance({ ...s, level: 'plastic' }, key, null).v_rd;
+            return { sides: sides, x: [0, 1, 1, x_max],
+                     y: [elastic, elastic, plastic, plastic] };
+        }
         /** @type {number[]} */
         let x;
         if (s.level === 'level2') {

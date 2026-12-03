@@ -41,7 +41,7 @@ nur Ziffern.
   bzw. m_Rd, nicht in τ_cd (Gl. 3).
 - **F6** SIA Stufe 2: m_d/m_Rd > 1 oder m_Rd undefiniert/≤ 0 → Punkt rot,
   «Biegewiderstand überschritten», keine Querkraft-Ausnutzung, nichts
-  begrenzt. Stufe 1/plastisch: nur Hinweis.
+  begrenzt. Plastisch: nur Hinweis; Stufe 1 seit 2026-12-03 nach O5.
 - **F7** Zwei Kurven, wenn die Seiten verschieden sind, sonst eine.
   d_v je Seite editierbar, Standard d.
 - **F8** M = 0: beide Seiten, ungünstigere zählt.
@@ -115,6 +115,23 @@ Von Onur bestätigt (2026-10-24): alle, A1 bis A14. A2 von Onur geändert
   SIA 4.3.3.2.5 (abweichende Hauptrichtung), 4.3.3.2.8 (Einzellasten nahe
   Auflager); EC2 6.2.2 (6) mit Gl. (6.5) (obere Grenze V_Ed). Ausserdem
   nicht abgedeckt: EC2 6.2.2 (2) (Spannbeton, ungerissen), 12.6.3.
+- **O5** (entschieden von Onur, 2026-12-03, ändert F6 für Stufe 1) SIA
+  Stufe 1 bei m_d > m_Rd: Gl. (38) gilt nach 4.3.3.2.2 nur, falls die Biegebewehrung
+  elastisch bleibt; sonst 4.3.3.2.3, Gl. (41). Früher rechnete die App dort mit
+  Gl. (38) weiter und gab nur einen Hinweis; solche Punkte waren in der
+  Grafik grün («η ≤ 1»). Das kommerzielle Programm rechnet dort mit 1,5 · f_yd/E_s.
+  **Jetzt:** bei m_d > m_Rd oder ohne m_Rd rechnet Stufe 1 mit Gl. (41)
+  (abgestuft weiterhin × 1,5), der Punkt ist rot («Biegewiderstand
+  überschritten»), η wird angezeigt und zählt bei η > 1 als überschritten.
+  Die Linie in der Grafik hat eine Stufe bei m_d = m_Rd. Stufe 2 und
+  «plastisch» unverändert (F6); bei «plastisch» bleibt m_d > m_Rd damit nur
+  ein Hinweis (Entscheid Onur, 2026-12-03).
+- **O6** (2026-12-03) Bezeichnung «Zug bei M < 0»
+  (F3) wird als Zugbeanspruchung missverstanden. Gemeint ist nur die Seite,
+  deren Bewehrung zum Vorzeichen von M gehört. Bei |M|/N < h/6 ist der
+  Querschnitt (elastisch, ungerissen) ganz gedrückt. Mit dem
+  Ergebnisdokument gelöst durch freiwillige Seitennamen («aussen (M < 0)»);
+  ohne Namen bleibt die Bezeichnung nach F3.
 
 ## 6. Geplant: EN 1992-1-1:2023 (noch nicht umgesetzt)
 

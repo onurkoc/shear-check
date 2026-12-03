@@ -137,8 +137,7 @@ Von Onur bestätigt (2026-10-24): alle, A1 bis A14. A2 von Onur geändert
 
 Plan von Onur freigegeben am 2026-10-24. Umsetzung erst, wenn 2004 und
 SIA mit Onurs Sollwerten validiert sind. Ziffern nach
-EN 1992-1-1:2023 (OCR-Datei
-`C:\Pini\Converted References\Norms\EC\EN-1992-1-1-2023_OCR\`).
+EN 1992-1-1:2023 (OCR-Datei, lokal, nicht im Repo).
 
 Umfang: 8.2.1 und 8.2.2, Formeln (8.19), (8.20), (8.27) bis (8.31);
 d_dg nach 8.2.1(4) (16 + D_lower ≤ 40 mm); γ_V = 1.40 und γ_S = 1.15

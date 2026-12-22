@@ -593,3 +593,18 @@ footer {
         color: var(--error);
     }
 }
+
+/* links on both pages: author, other apps, feedback */
+.site-links {
+    padding: 0 16px 16px;
+}
+
+.site-links a {
+    color: inherit;
+}
+
+@media print {
+    .site-links {
+        display: none;
+    }
+}
